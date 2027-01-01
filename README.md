@@ -1,6 +1,6 @@
 # small-model-harness
 
-Reliable tool selection for small local language models. A 1.7B model went from **6/30 to 26/30** on held-out requests with the same weights, by changing only what it is asked to do.
+Reliable tool selection for small local language models. A 1.7B model went from **7/30 to 24/30** on held-out requests with the same weights, by changing only what it is asked to do.
 
 The model never writes a command. Code builds a short menu of ready-made actions, the model picks a name from it, and code validates the pick, fills in the target and asks before changing anything.
 
@@ -12,21 +12,23 @@ LFM3 1.7B (`QAD-Q4_0`) on llama.cpp, temperature 0, January 1, 2027:
 
 | Cases | Plain tool prompt | Harness |
 | --- | --- | --- |
-| Development (25) | 7 exact, 5 with an unrequested change | 24 exact, 0 with an unrequested change |
-| **Held out (30)** | **6 exact, 4 with an unrequested change** | **26 exact, 0 with an unrequested change** |
+| Development (55) | 13 exact, 9 with an unrequested change | 55 exact, 0 with an unrequested change |
+| **Held out (30)** | **7 exact, 4 with an unrequested change** | **24 exact, 0 with an unrequested change** |
 
-"Exact" means the right actions, in order, with nothing extra. The plain prompt gets the same tools, rules, conversation history and schema-constrained output. Its usual failure is adding steps: it included every expected action in 17 of the 30 held-out cases.
+"Exact" means the right actions, in order, with nothing extra. The plain prompt gets the same tools, rules, conversation history and schema-constrained output. Its usual failure is adding steps: it included every expected action in 24 of the 30 held-out cases.
 
-The held-out cases were written before the first run and were not used for tuning. Every answer is in [`evals/results-lfm3-1.7b.json`](evals/results-lfm3-1.7b.json).
+The held-out row is the one to trust. Those cases were written before the 0.2.0 changes and scored once, after the code was frozen. Version 0.1.0 scored 22 on them. Its own 30 held-out cases, where it scored 26, were then used to improve it, so they now count as development cases.
 
-The four held-out misses:
+Every answer is in [`evals/results-lfm3-1.7b.json`](evals/results-lfm3-1.7b.json). The six held-out misses:
 
 | Request | Expected | Got |
 | --- | --- | --- |
-| Check nginx without restarting it. | status nginx | logs nginx |
-| What is it used for? *(after nginx)* | a chat answer | logs nginx |
-| Is it up and is cups up? *(after docker)* | status docker, status cups | status cups |
-| Is it active and how much RAM is free? *(after docker)* | status docker, memory | status docker |
+| Have a look at nginx. | status nginx | logs nginx |
+| Inspect docker but don't touch anything. | status docker | a chat answer |
+| Did sshd log any errors overnight? | logs sshd | logs overnight |
+| When docker is idle, stop it. | a chat answer | four read-only checks |
+| Tell me a joke. | a chat answer | status joke |
+| Any idea why it died? *(after nginx)* | logs nginx | logs died |
 
 ## How it works
 
@@ -44,7 +46,8 @@ flowchart TD
 
 - **Short menus.** An action is offered only if its topic words are in the request. "No matching tool" is always an option.
 - **Descriptive labels.** The model picks `service_status cups`, not a code or a free-form argument.
-- **One choice by default.** Several steps are allowed only when the request joins several tasks.
+- **One choice at a time.** "Show CPU load and uptime" is split and routed part by part, so nothing is dropped. Parts that share words ("are nginx and cups up") stay together.
+- **No model call without a choice.** If a command has one safe reading, code takes it.
 - **Changes are filtered first.** Questions, negations and conditions never get a menu containing a state change.
 - **Names stay local.** On a follow-up, the model sees "it". Code fills in the remembered name.
 - **Ambiguity asks.** After two services, `restart it` asks which one instead of guessing.
@@ -83,6 +86,7 @@ for step, result in session.handle("turn on the kitchen light"):
 - `topics` are regex alternatives for words your users type.
 - `target` is the kind of thing an action works on. Your function receives the name as typed, so validate it.
 - `changes=True` requires an explicit request and a `True` from `confirm`. Without a `confirm` function, changes are declined.
+- `default=True` marks the check to use when a request only names a target, such as "check cups".
 - Order matters for follow-ups: the first matching action wins, so put the more specific ones first.
 
 Write your own cases in `evals/cases.json` before tuning, and keep some of them held out.
@@ -90,8 +94,9 @@ Write your own cases in `evals/cases.json` before tuning, and keep some of them 
 ## Limits
 
 - English only. The guards, topic words and name detection are English rules.
-- These are 55 cases from one author, tested with one model and one set of tools. Treat them as a case study, not a benchmark.
+- These are 85 cases from one author, tested with one model and one set of tools. Treat them as a case study, not a benchmark.
 - It selects actions. It does not do open-ended planning or troubleshooting.
+- Most remaining misses come from name detection: an unusual word such as "overnight" can be taken for a target. Check names against a real list if you have one.
 - Topic words need care: a request that uses none of them falls back to a longer menu.
 - Confirmation is a safeguard, not a sandbox. Run tools with the least privilege they need.
 

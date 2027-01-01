@@ -18,6 +18,8 @@ class Action:
     changes: bool = False
     # Kind that this action enumerates. Hidden when the request names one item of that kind.
     lists: Optional[str] = None
+    # Used for its kind when a request names a target but no particular check ("check cups").
+    default: bool = False
 
     def matches(self, text):
         return re.search(rf"\b(?:{self.topics})\b", text, re.I) is not None

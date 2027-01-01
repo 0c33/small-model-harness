@@ -57,15 +57,30 @@ class RoutingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 Router(ACTIONS, Stub(answer)).route("Restart cups")
 
-    def test_joined_requests_return_several_steps(self):
-        stub = Stub(["free_disk_space", "ram_usage_by_process"])
-        self.assertEqual(Router(ACTIONS, stub).route("How much disk space and RAM are free?"),
-                         [("disk", ""), ("memory", "")])
+    def test_parts_that_stand_alone_are_routed_separately(self):
+        router = Router(ACTIONS, no_model)
+        self.assertEqual(router.route("How much disk space and RAM are free?"), [("disk", ""), ("memory", "")])
+        self.assertEqual(router.route("Is it active and how much RAM is free?", "service"),
+                         [("status", "it"), ("memory", "")])
+        self.assertEqual(router.route("Is it up and is cups up?", "service"), [("status", "it"), ("status", "cups")])
+
+    def test_parts_that_share_words_stay_together(self):
+        stub = Stub(["service_status docker", "service_status cups"])
+        self.assertEqual(Router(ACTIONS, stub).route("Tell me whether docker and cups are up"),
+                         [("status", "docker"), ("status", "cups")])
+
+    def test_a_change_inside_a_longer_request_must_be_a_command(self):
+        router = Router(ACTIONS, no_model)
+        self.assertEqual(router.permitted_changes("restart cups", clause=True), {"restart"})
+        self.assertEqual(router.permitted_changes("please turn cups off", clause=True), {"stop"})
+        self.assertEqual(router.permitted_changes("the cups restart", clause=True), set())
 
     def test_wanted_half_of_a_negated_request_is_read_only(self):
-        stub = Stub("service_status cups")
-        self.assertEqual(Router(ACTIONS, stub).route("Check cups without restarting it"), [("status", "cups")])
-        self.assertFalse([label for label in stub.menu if label.startswith("restart")])
+        self.assertEqual(Router(ACTIONS, no_model).route("Check cups without restarting it"), [("status", "cups")])
+
+    def test_questions_about_a_thing_need_no_tool(self):
+        for text in ("What is it used for?", "What does it do?", "Who wrote it?"):
+            self.assertEqual(Router(ACTIONS, no_model).route(text, "service"), [("chat", "")], text)
 
 
 class SessionTests(unittest.TestCase):
@@ -105,7 +120,7 @@ class SessionTests(unittest.TestCase):
         ran = []
         actions = [Action("stop", "stop_service", "stop", ran.append, "service", True),
                    Action("disk", "free_disk_space", "disk", lambda: ran.append("disk"))]
-        session = Session(Router(actions, Stub(["stop_service cups", "free_disk_space"])), confirm=lambda step: False)
+        session = Session(Router(actions, Stub("stop_service cups")), confirm=lambda step: False)
         self.assertEqual(session.handle("stop cups and show disk"), [(("stop", "cups"), "declined")])
         self.assertEqual(ran, [])
 
@@ -113,7 +128,7 @@ class SessionTests(unittest.TestCase):
         ran = []
         actions = [Action("stop", "stop_service", "stop", ran.append, "service", True),
                    Action("disk", "free_disk_space", "disk", lambda: ran.append("disk"))]
-        Session(Router(actions, Stub(["stop_service cups", "free_disk_space"])),
+        Session(Router(actions, Stub("stop_service cups")),
                 confirm=lambda step: True).handle("stop cups and show disk")
         self.assertEqual(ran, ["cups", "disk"])
 

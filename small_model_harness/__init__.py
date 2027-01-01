@@ -5,4 +5,4 @@ from .router import CHAT, Router
 from .session import Clarify, Session
 
 __all__ = ["Action", "ChatClient", "Clarify", "CHAT", "ModelError", "Router", "Session"]
-__version__ = "0.1.0"
+__version__ = "0.2.0"

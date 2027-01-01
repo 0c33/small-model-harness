@@ -50,7 +50,7 @@ ACTIONS = [
            lambda n: sh("journalctl", "-u", unit(n), "-n", "20", "--no-pager"), target="service"),
     Action("status", "service_status",
            r"status|state|running|active|alive|up|down|working|stopped|online|offline|enabled",
-           lambda n: sh("systemctl", "status", "--no-pager", unit(n)), target="service"),
+           lambda n: sh("systemctl", "status", "--no-pager", unit(n)), target="service", default=True),
     Action("process", "find_process", r"process(?:es)?|pids?|instances?",
            lambda n: sh("pgrep", "-a", "--", unit(n)), target="process"),
     Action("start", "start_service", r"start|launch|bring up|turn on|turn .+ on", preview("start"), "service", True),

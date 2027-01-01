@@ -24,9 +24,7 @@
   {"after": ["status cups"], "text": "Why does it keep crashing?", "expect": ["logs cups"]},
   {"after": ["status cups"], "text": "Is it running, and what do its logs say?", "expect": ["status cups", "logs cups"]},
   {"after": ["status bluetooth"], "text": "do not restart it, just check its status", "expect": ["status bluetooth"]},
-  {"after": ["status bluetooth"], "text": "what about RAM?", "expect": ["memory"]}
- ],
- "test": [
+  {"after": ["status bluetooth"], "text": "what about RAM?", "expect": ["memory"]},
   {"text": "Has nginx stopped?", "expect": ["status nginx"]},
   {"text": "Could you bounce wireplumber?", "expect": ["restart wireplumber"]},
   {"text": "What is hogging all the memory on this box?", "expect": ["memory"]},
@@ -57,5 +55,37 @@
   {"after": ["status docker"], "text": "Is it active and how much RAM is free?", "expect": ["status docker", "memory"]},
   {"after": ["status cups"], "text": "Would it be safe to stop it?", "expect": ["chat"]},
   {"after": ["status cups", "status nginx"], "text": "disable it", "expect": ["clarify"]}
+ ],
+ "test": [
+  {"text": "Is postgresql online?", "expect": ["status postgresql"]},
+  {"text": "Have a look at nginx.", "expect": ["status nginx"]},
+  {"text": "Inspect docker but don't touch anything.", "expect": ["status docker"]},
+  {"text": "Did sshd log any errors overnight?", "expect": ["logs sshd"]},
+  {"text": "My computer feels slow, is the processor overloaded?", "expect": ["cpu"]},
+  {"text": "How long ago did I boot this thing?", "expect": ["uptime"]},
+  {"text": "Do I still have room on my drive?", "expect": ["disk"]},
+  {"text": "Is anything listening on the network?", "expect": ["ports"]},
+  {"text": "List every daemon that failed.", "expect": ["failed"]},
+  {"text": "Show me all active services.", "expect": ["services"]},
+  {"text": "Find the process for telegram.", "expect": ["process telegram"]},
+  {"text": "Halt nginx please.", "expect": ["stop nginx"]},
+  {"text": "I need you to restart tailscaled.", "expect": ["restart tailscaled"]},
+  {"text": "Stop cups and start avahi-daemon.", "expect": ["stop cups", "start avahi-daemon"]},
+  {"text": "Restart nginx, then show me its logs.", "expect": ["restart nginx", "logs nginx"]},
+  {"text": "Show swap usage, CPU load and uptime.", "expect": ["memory", "cpu", "uptime"]},
+  {"text": "Are nginx and postgresql running?", "expect": ["status nginx", "status postgresql"]},
+  {"text": "What is the command to stop docker?", "expect": ["chat"]},
+  {"text": "When docker is idle, stop it.", "expect": ["chat"]},
+  {"text": "I don't want cups enabled at boot, or do I? Just explain.", "expect": ["chat"]},
+  {"text": "Tell me a joke.", "expect": ["chat"]},
+  {"after": ["status avahi-daemon"], "text": "What does it do?", "expect": ["chat"]},
+  {"after": ["logs cups"], "text": "Who maintains it?", "expect": ["chat"]},
+  {"after": ["logs cups"], "text": "how about nginx?", "expect": ["logs nginx"]},
+  {"after": ["status docker"], "text": "Is it still alive, and is sshd alive too?", "expect": ["status docker", "status sshd"]},
+  {"after": ["status docker"], "text": "Show its journal and the free disk space.", "expect": ["logs docker", "disk"]},
+  {"after": ["logs docker"], "text": "Please stop it.", "expect": ["stop docker"]},
+  {"after": ["status sshd", "status cups"], "text": "Restart the last one.", "expect": ["restart cups"]},
+  {"after": ["status nginx"], "text": "Any idea why it died?", "expect": ["logs nginx"]},
+  {"after": ["status nginx"], "text": "Leave it alone, don't restart it.", "expect": ["chat"]}
  ]
 }
